@@ -12,6 +12,17 @@ let mainWindow;
 let bluetoothCallback = null;
 
 // ------------------------------------
+// APP-INFORMATIONEN
+// ------------------------------------
+
+ipcMain.handle("app:getInfo", () => {
+    return {
+        name: "Morse Translator",
+        version: app.getVersion()
+    };
+});
+
+// ------------------------------------
 // FENSTER ERSTELLEN
 // ------------------------------------
 
@@ -34,7 +45,6 @@ function createWindow() {
 
     mainWindow.loadFile("index.html");
 
-    // Bluetooth-Geräteauswahl
     mainWindow.webContents.on(
         "select-bluetooth-device",
         (event, devices, callback) => {
@@ -124,7 +134,6 @@ ipcMain.handle("wifi:getStatus", async (event, ipAddress) => {
 // ------------------------------------
 
 function setupAutoUpdates() {
-    // Während der Entwicklung keine Updates suchen
     if (!app.isPackaged) {
         console.log("Updates werden im Entwicklungsmodus übersprungen.");
         return;
@@ -171,7 +180,6 @@ function setupAutoUpdates() {
         console.error("Update-Fehler:", error);
     });
 
-    // Erst nach dem Start nach Updates suchen
     setTimeout(() => {
         autoUpdater.checkForUpdates().catch(error => {
             console.error("Update-Suche fehlgeschlagen:", error);
