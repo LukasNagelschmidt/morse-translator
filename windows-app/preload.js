@@ -1,4 +1,5 @@
 const { contextBridge, ipcRenderer } = require("electron");
+const packageInfo = require("./package.json");
 
 contextBridge.exposeInMainWorld("morseAPI", {
     getStatus: (ipAddress) =>
@@ -6,6 +7,6 @@ contextBridge.exposeInMainWorld("morseAPI", {
 
     getAppInfo: () => ({
         name: "Morse Translator",
-        version: "1.0.0"
+        version: packageInfo.version
     })
 });
