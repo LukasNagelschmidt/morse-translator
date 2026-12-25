@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain } = require("electron");
 const path = require("path");
 
 let mainWindow;
+let bluetoothCallback = null;
 
 function createWindow() {
     mainWindow = new BrowserWindow({
@@ -21,25 +22,47 @@ function createWindow() {
     });
 
     mainWindow.loadFile("index.html");
+
+    // Bluetooth-Geräteauswahl
+    mainWindow.webContents.on(
+        "select-bluetooth-device",
+        (event, devices, callback) => {
+            event.preventDefault();
+
+            bluetoothCallback = callback;
+
+            const device = devices.find(
+                item => item.deviceName === "Morse Translator"
+            );
+
+            if (device) {
+                callback(device.deviceId);
+                bluetoothCallback = null;
+            } else if (devices.length > 0) {
+                mainWindow.webContents.send(
+                    "bluetooth:devices",
+                    devices.map(item => ({
+                        id: item.deviceId,
+                        name: item.deviceName || "Unbekanntes Gerät"
+                    }))
+                );
+            }
+        }
+    );
 }
 
-app.whenReady().then(() => {
-    createWindow();
-
-    app.on("activate", () => {
-        if (BrowserWindow.getAllWindows().length === 0) {
-            createWindow();
-        }
-    });
-});
-
-app.on("window-all-closed", () => {
-    if (process.platform !== "darwin") {
-        app.quit();
+// Bluetooth-Gerät auswählen
+ipcMain.handle("bluetooth:select", (event, deviceId) => {
+    if (bluetoothCallback) {
+        bluetoothCallback(deviceId);
+        bluetoothCallback = null;
+        return true;
     }
+
+    return false;
 });
 
-// WLAN-Verbindung zum ESP32
+// WLAN-Verbindung
 ipcMain.handle("wifi:getStatus", async (event, ipAddress) => {
     try {
         if (
@@ -73,5 +96,13 @@ ipcMain.handle("wifi:getStatus", async (event, ipAddress) => {
         return {
             error: error.message || "Verbindung fehlgeschlagen"
         };
+    }
+});
+
+app.whenReady().then(createWindow);
+
+app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") {
+        app.quit();
     }
 });
