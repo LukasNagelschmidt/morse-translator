@@ -37,7 +37,10 @@ function showPage(pageId) {
         button.classList.remove("active");
     });
 
-    document.getElementById(pageId).classList.add("active");
+    const page = document.getElementById(pageId);
+    if (!page) return;
+
+    page.classList.add("active");
 
     const navButton = document.querySelector(
         `.nav-item[data-page="${pageId}"]`
@@ -55,7 +58,6 @@ function showPage(pageId) {
     };
 
     document.getElementById("pageTitle").textContent = titles[pageId];
-
     document.getElementById("breadcrumb").textContent =
         titles[pageId].toUpperCase();
 }
@@ -79,6 +81,8 @@ function updateConnectionStatus(isConnected, message = "") {
     ];
 
     dots.forEach(dot => {
+        if (!dot) return;
+
         dot.classList.toggle("online", isConnected);
         dot.classList.toggle("offline", !isConnected);
     });
@@ -109,7 +113,7 @@ function updateConnectionStatus(isConnected, message = "") {
 }
 
 // ==========================================
-// DASHBOARD AKTUALISIEREN
+// DASHBOARD
 // ==========================================
 
 function updateDashboard(data) {
@@ -221,7 +225,7 @@ function stopPolling() {
 }
 
 // ==========================================
-// BLUETOOTH
+// BLUETOOTH VERBINDEN
 // ==========================================
 
 async function connectBluetooth() {
@@ -229,7 +233,6 @@ async function connectBluetooth() {
     if (!navigator.bluetooth) {
         bluetoothMessage.textContent =
             "Bluetooth wird von dieser Electron-Version nicht unterstützt.";
-
         return;
     }
 
@@ -240,8 +243,6 @@ async function connectBluetooth() {
         "Suche nach Morse Translator ...";
 
     try {
-
-        // Bluetooth-Gerät suchen
         bluetoothDevice = await navigator.bluetooth.requestDevice({
             filters: [
                 {
@@ -253,27 +254,27 @@ async function connectBluetooth() {
         bluetoothMessage.textContent =
             "Verbinde mit " + bluetoothDevice.name + " ...";
 
-        // Trennung erkennen
+        bluetoothDevice.removeEventListener(
+            "gattserverdisconnected",
+            onBluetoothDisconnected
+        );
+
         bluetoothDevice.addEventListener(
             "gattserverdisconnected",
             onBluetoothDisconnected
         );
 
-        // Verbindung herstellen
         const server = await bluetoothDevice.gatt.connect();
 
-        // Service abrufen
         const service = await server.getPrimaryService(
             SERVICE_UUID
         );
 
-        // Characteristic abrufen
         bluetoothCharacteristic =
             await service.getCharacteristic(
                 CHARACTERISTIC_UUID
             );
 
-        // Benachrichtigungen aktivieren
         await bluetoothCharacteristic.startNotifications();
 
         bluetoothCharacteristic.addEventListener(
@@ -281,18 +282,15 @@ async function connectBluetooth() {
             onBluetoothData
         );
 
-        // Status aktualisieren
         updateBluetoothStatus(true);
 
         bluetoothMessage.textContent =
             "✓ Bluetooth erfolgreich verbunden";
 
         bluetoothButton.textContent = "Verbunden";
-
         bluetoothButton.disabled = false;
 
     } catch (error) {
-
         console.error("Bluetooth-Fehler:", error);
 
         bluetoothMessage.textContent =
@@ -300,9 +298,7 @@ async function connectBluetooth() {
 
         updateBluetoothStatus(false);
 
-        bluetoothButton.textContent =
-            "Erneut verbinden";
-
+        bluetoothButton.textContent = "Erneut verbinden";
         bluetoothButton.disabled = false;
     }
 }
@@ -312,26 +308,19 @@ async function connectBluetooth() {
 // ==========================================
 
 function onBluetoothData(event) {
-
     try {
-
         const value = event.target.value;
-
         const decoder = new TextDecoder("utf-8");
-
         const jsonText = decoder.decode(value);
-
         const data = JSON.parse(jsonText);
 
         updateDashboard(data);
 
     } catch (error) {
-
         console.error(
             "Fehler beim Lesen der Bluetooth-Daten:",
             error
         );
-
     }
 }
 
@@ -341,15 +330,22 @@ function onBluetoothData(event) {
 
 function updateBluetoothStatus(isConnected) {
 
-    const dot = document.getElementById("bluetoothDot");
+    const status = document.getElementById("bluetoothStatus");
 
-    dot.classList.toggle("online", isConnected);
-    dot.classList.toggle("offline", !isConnected);
+    if (!status) return;
 
-    document.getElementById("bluetoothStatus").innerHTML =
-        isConnected
-            ? '<span class="status-dot online"></span> Bluetooth verbunden'
-            : '<span class="status-dot offline"></span> Bluetooth nicht verbunden';
+    // Statusanzeige neu aufbauen
+    status.innerHTML = isConnected
+        ? '<span class="status-dot online"></span> Bluetooth verbunden'
+        : '<span class="status-dot offline"></span> Bluetooth nicht verbunden';
+
+    // Wichtig: Punkt ERST NACH innerHTML neu suchen!
+    const dot = status.querySelector(".status-dot");
+
+    if (dot) {
+        dot.classList.toggle("online", isConnected);
+        dot.classList.toggle("offline", !isConnected);
+    }
 
     if (isConnected) {
         document.getElementById("topStatus").textContent = "Bluetooth";
@@ -360,8 +356,11 @@ function updateBluetoothStatus(isConnected) {
     }
 }
 
-function onBluetoothDisconnected() {
+// ==========================================
+// BLUETOOTH GETRENNT
+// ==========================================
 
+function onBluetoothDisconnected() {
     updateBluetoothStatus(false);
 
     bluetoothMessage.textContent =
