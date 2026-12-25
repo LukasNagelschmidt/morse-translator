@@ -2,10 +2,13 @@ name: Build Windows Installer
 
 on:
   workflow_dispatch:
+
   push:
-    paths:
-      - "windows-app/**"
-      - ".github/workflows/windows-build.yml"
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -25,14 +28,25 @@ jobs:
         working-directory: windows-app
         run: npm install
 
-      - name: Windows Installer bauen
+      - name: Windows Installer bauen und veröffentlichen
         working-directory: windows-app
-        run: npm run dist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") {
+            npm run dist -- --publish always
+          } else {
+            npm run dist -- --publish never
+          }
+        shell: pwsh
 
       - name: EXE bereitstellen
         uses: actions/upload-artifact@v4
         with:
           name: Morse-Translator-Windows-Setup
-          path: windows-app/dist/*.exe
+          path: |
+            windows-app/dist/*.exe
+            windows-app/dist/*.blockmap
+            windows-app/dist/latest.yml
           if-no-files-found: error
           retention-days: 30
