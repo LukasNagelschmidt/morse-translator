@@ -4,14 +4,18 @@ import android.Manifest
 import android.app.Activity
 import android.os.Bundle
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.content.pm.PackageManager
 import android.bluetooth.*
 import android.bluetooth.le.*
 import android.content.Context
-import android.graphics.Typeface
-import android.view.Gravity
-import android.widget.*
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.widget.*
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -27,6 +31,14 @@ class MainActivity : Activity() {
         UUID.fromString("7c2e0002-7d7a-4b2a-9c2a-6b6f4a1a0001")
 
     private val executor = Executors.newSingleThreadExecutor()
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val background = Color.rgb(11, 16, 28)
+    private val cardColor = Color.rgb(22, 30, 47)
+    private val accent = Color.rgb(65, 145, 255)
+    private val white = Color.rgb(240, 244, 255)
+    private val muted = Color.rgb(145, 160, 185)
+    private val green = Color.rgb(55, 210, 145)
 
     private lateinit var ipInput: EditText
     private lateinit var connectionStatus: TextView
@@ -39,75 +51,228 @@ class MainActivity : Activity() {
     private var bluetoothGatt: BluetoothGatt? = null
     private var scanner: BluetoothLeScanner? = null
     private var scanning = false
+    private var wifiActive = false
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    private fun rounded(color: Int, radius: Int = 20): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+        }
+    }
+
+    private fun label(text: String, size: Float, color: Int = white): TextView {
+        return TextView(this).apply {
+            this.text = text
+            textSize = size
+            setTextColor(color)
+            setPadding(0, dp(5), 0, dp(5))
+        }
+    }
+
+    private fun card(title: String, content: TextView): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(cardColor)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+
+            addView(label(title.uppercase(), 11f, muted))
+            addView(content)
+
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            params.bottomMargin = dp(12)
+            layoutParams = params
+        }
+    }
+
+    private fun styledButton(
+        text: String,
+        color: Int,
+        onClick: () -> Unit
+    ): Button {
+        return Button(this).apply {
+            this.text = text
+            setTextColor(Color.WHITE)
+            textSize = 14f
+            isAllCaps = false
+            background = rounded(color, 15)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            setOnClickListener { onClick() }
+
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(54)
+            )
+            params.bottomMargin = dp(10)
+            layoutParams = params
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val layout = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(24, 32, 24, 24)
-            setBackgroundColor(Color.rgb(245, 247, 250))
+            setBackgroundColor(background)
         }
 
-        fun addText(text: String, size: Float, bold: Boolean = false): TextView {
-            return TextView(this).apply {
-                this.text = text
-                textSize = size
-                setTextColor(Color.rgb(30, 40, 55))
-                if (bold) setTypeface(null, Typeface.BOLD)
-                setPadding(0, 12, 0, 12)
-                layout.addView(this)
-            }
+        val scroll = ScrollView(this)
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(35), dp(22), dp(30))
         }
 
-        addText("Morse Translator", 28f, true)
-        addText("Verbinde dein Smartphone mit deinem ESP32.", 15f)
+        // HEADER
+
+        content.addView(label("MORSE TRANSLATOR  /  2.0", 11f, accent))
+
+        val heading = label("Dein Morse-\nÜbersetzer.", 32f, white)
+        heading.setTypeface(null, Typeface.BOLD)
+        content.addView(heading)
+
+        content.addView(
+            label(
+                "Verbinde deinen ESP32 und beobachte deine Nachrichten live.",
+                14f,
+                muted
+            )
+        )
+
+        val spacer = View(this)
+        content.addView(spacer, LinearLayout.LayoutParams(1, dp(20)))
+
+        // CONNECTION
+
+        content.addView(label("VERBINDUNG", 12f, accent))
+
+        connectionStatus = label("●  Nicht verbunden", 15f, muted)
+        content.addView(card("Gerätestatus", connectionStatus))
 
         ipInput = EditText(this).apply {
             hint = "ESP32-IP-Adresse"
             setText("192.168.178.55")
-            inputType =  android.text.InputType.TYPE_CLASS_TEXT
-            layout.addView(this)
+            setTextColor(white)
+            setHintTextColor(muted)
+            textSize = 15f
+            setSingleLine(true)
+            background = rounded(cardColor)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
         }
 
-        val wifiButton = Button(this).apply {
-            text = "Über WLAN verbinden"
-            setOnClickListener {
+        content.addView(ipInput)
+
+        content.addView(
+            styledButton("WLAN verbinden", accent) {
                 startWifi()
             }
-        }
-        layout.addView(wifiButton)
+        )
 
-        val bluetoothButton = Button(this).apply {
-            text = "Über Bluetooth verbinden"
-            setOnClickListener {
+        content.addView(
+            styledButton("Bluetooth verbinden", Color.rgb(35, 85, 155)) {
                 startBluetooth()
             }
+        )
+
+        // LIVE TRANSLATION
+
+        content.addView(label("LIVE ÜBERSETZUNG", 12f, accent))
+
+        morseText = label("–", 34f, accent).apply {
+            gravity = Gravity.CENTER
+            setTypeface(null, Typeface.BOLD)
         }
-        layout.addView(bluetoothButton)
+        content.addView(card("Aktuelle Morsezeichen", morseText))
 
-        connectionStatus = addText("Nicht verbunden", 16f, true)
+        wordText = label("Warte auf Eingabe ...", 25f).apply {
+            setTypeface(null, Typeface.BOLD)
+        }
+        content.addView(card("Aktuelles Wort", wordText))
 
-        addText("Morsezeichen", 18f, true)
-        morseText = addText("–", 24f)
+        sentenceText = label("Noch kein Satz", 19f)
+        content.addView(card("Aktueller Satz", sentenceText))
 
-        addText("Aktuelles Wort", 18f, true)
-        wordText = addText("–", 22f)
+        // HISTORY
 
-        addText("Aktueller Satz", 18f, true)
-        sentenceText = addText("–", 20f)
+        content.addView(label("NACHRICHTEN", 12f, accent))
 
-        addText("Letzter Satz", 18f, true)
-        lastText = addText("–", 16f)
+        lastText = label("Noch keine Nachricht", 15f)
+        content.addView(card("Letzter Satz", lastText))
 
-        addText("Verlauf", 18f, true)
-        historyText = addText("Noch keine Einträge", 14f)
+        historyText = label("Dein Verlauf ist noch leer.", 14f, muted)
+        content.addView(card("Verlauf", historyText))
 
-        setContentView(ScrollView(this).apply {
-            addView(layout)
-        })
+        content.addView(
+            label(
+                "MORSE TRANSLATOR  •  ESP32 CONNECTED EXPERIENCE",
+                10f,
+                muted
+            ).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(20), 0, dp(10))
+            }
+        )
+
+        scroll.addView(content)
+        root.addView(
+            scroll,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        setContentView(root)
 
         requestBluetoothPermissions()
+    }
+
+    // WLAN
+
+    private val wifiPoll = object : Runnable {
+        override fun run() {
+            if (!wifiActive) return
+
+            val ip = ipInput.text.toString().trim()
+
+            executor.execute {
+                try {
+                    val connection = URL("http://$ip/status")
+                        .openConnection() as HttpURLConnection
+
+                    connection.connectTimeout = 3000
+                    connection.readTimeout = 3000
+                    connection.setRequestProperty("Cache-Control", "no-cache")
+
+                    val result = connection.inputStream.bufferedReader().use {
+                        it.readText()
+                    }
+
+                    connection.disconnect()
+
+                    val json = JSONObject(result)
+
+                    runOnUiThread {
+                        connectionStatus.text = "●  WLAN verbunden"
+                        connectionStatus.setTextColor(green)
+                        updateDisplay(json)
+                    }
+
+                } catch (e: Exception) {
+                    runOnUiThread {
+                        connectionStatus.text = "●  Verbindung unterbrochen"
+                        connectionStatus.setTextColor(Color.RED)
+                    }
+                }
+
+                handler.postDelayed(this, 500)
+            }
+        }
     }
 
     private fun startWifi() {
@@ -118,38 +283,11 @@ class MainActivity : Activity() {
             return
         }
 
-        connectionStatus.text = "Verbinde über WLAN ..."
-
-        executor.execute {
-            try {
-                val url = URL("http://$ip/status")
-                val connection = url.openConnection() as HttpURLConnection
-                connection.connectTimeout = 3000
-                connection.readTimeout = 3000
-                connection.setRequestProperty("Cache-Control", "no-cache")
-
-                val result = connection.inputStream.bufferedReader().use {
-                    it.readText()
-                }
-
-                connection.disconnect()
-
-                val json = JSONObject(result)
-
-                runOnUiThread {
-                    connectionStatus.text = "WLAN verbunden: $ip"
-                    updateDisplay(json)
-                }
-
-                Thread.sleep(700)
-                startWifi()
-
-            } catch (e: Exception) {
-                runOnUiThread {
-                    connectionStatus.text = "WLAN-Verbindung fehlgeschlagen."
-                }
-            }
-        }
+        wifiActive = true
+        handler.removeCallbacks(wifiPoll)
+        connectionStatus.text = "●  Verbinde über WLAN ..."
+        connectionStatus.setTextColor(accent)
+        handler.post(wifiPoll)
     }
 
     private fun updateDisplay(json: JSONObject) {
@@ -157,18 +295,21 @@ class MainActivity : Activity() {
         wordText.text = json.optString("word", "–")
         sentenceText.text = json.optString("sentence", "–")
         lastText.text = json.optString("last", "–")
-        historyText.text = json.optString("history", "Noch keine Einträge")
+        historyText.text =
+            json.optString("history", "Noch keine Einträge")
     }
 
+    // BLUETOOTH
+
     private fun requestBluetoothPermissions() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= 31) {
             val permissions = arrayOf(
                 Manifest.permission.BLUETOOTH_SCAN,
                 Manifest.permission.BLUETOOTH_CONNECT
             )
 
             requestPermissions(permissions, 100)
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+        } else if (Build.VERSION.SDK_INT >= 23) {
             requestPermissions(
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
                 100
@@ -177,8 +318,23 @@ class MainActivity : Activity() {
     }
 
     private fun startBluetooth() {
-        val manager = getSystemService(Context.BLUETOOTH_SERVICE)
-                as BluetoothManager
+        if (Build.VERSION.SDK_INT >= 31) {
+            val missing = arrayOf(
+                Manifest.permission.BLUETOOTH_SCAN,
+                Manifest.permission.BLUETOOTH_CONNECT
+            ).any {
+                checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+            }
+
+            if (missing) {
+                requestBluetoothPermissions()
+                connectionStatus.text = "Bluetooth-Berechtigung benötigt."
+                return
+            }
+        }
+
+        val manager =
+            getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
 
         val adapter = manager.adapter
 
@@ -187,15 +343,9 @@ class MainActivity : Activity() {
             return
         }
 
-        if (Build.VERSION.SDK_INT >= 31 &&
-            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN)
-            != PackageManager.PERMISSION_GRANTED) {
-            requestBluetoothPermissions()
-            return
-        }
-
         scanner = adapter.bluetoothLeScanner
-        connectionStatus.text = "Suche ESP32 ..."
+        connectionStatus.text = "●  Suche ESP32 ..."
+        connectionStatus.setTextColor(accent)
 
         val filter = ScanFilter.Builder()
             .setServiceUuid(android.os.ParcelUuid(serviceUUID))
@@ -206,8 +356,8 @@ class MainActivity : Activity() {
             .build()
 
         try {
-            scanner?.startScan(listOf(filter), settings, scanCallback)
             scanning = true
+            scanner?.startScan(listOf(filter), settings, scanCallback)
         } catch (e: SecurityException) {
             connectionStatus.text = "Bluetooth-Berechtigung fehlt."
         }
@@ -254,12 +404,15 @@ class MainActivity : Activity() {
         ) {
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 runOnUiThread {
-                    connectionStatus.text = "Bluetooth verbunden!"
+                    connectionStatus.text = "●  Bluetooth verbunden"
+                    connectionStatus.setTextColor(green)
                 }
                 gatt.discoverServices()
+
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 runOnUiThread {
-                    connectionStatus.text = "Bluetooth getrennt."
+                    connectionStatus.text = "●  Bluetooth getrennt"
+                    connectionStatus.setTextColor(Color.RED)
                 }
             }
         }
@@ -268,31 +421,26 @@ class MainActivity : Activity() {
             gatt: BluetoothGatt,
             status: Int
         ) {
-            val service = gatt.getService(serviceUUID)
-            val characteristic =
-                service?.getCharacteristic(characteristicUUID)
+            val characteristic = gatt.getService(serviceUUID)
+                ?.getCharacteristic(characteristicUUID) ?: return
 
-            if (characteristic != null) {
-                gatt.setCharacteristicNotification(characteristic, true)
+            gatt.setCharacteristicNotification(characteristic, true)
 
-                val descriptor = characteristic.getDescriptor(
-                    UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+            val descriptor = characteristic.getDescriptor(
+                UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+            ) ?: return
+
+            if (Build.VERSION.SDK_INT >= 33) {
+                gatt.writeDescriptor(
+                    descriptor,
+                    BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                 )
-
-                if (descriptor != null) {
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        gatt.writeDescriptor(
-                            descriptor,
-                            BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                        )
-                    } else {
-                        @Suppress("DEPRECATION")
-                        descriptor.value =
-                            BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-                        @Suppress("DEPRECATION")
-                        gatt.writeDescriptor(descriptor)
-                    }
-                }
+            } else {
+                @Suppress("DEPRECATION")
+                descriptor.value =
+                    BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                @Suppress("DEPRECATION")
+                gatt.writeDescriptor(descriptor)
             }
         }
 
@@ -321,7 +469,8 @@ class MainActivity : Activity() {
         try {
             val json = JSONObject(data)
             runOnUiThread {
-                connectionStatus.text = "Bluetooth verbunden!"
+                connectionStatus.text = "●  Bluetooth verbunden"
+                connectionStatus.setTextColor(green)
                 updateDisplay(json)
             }
         } catch (_: Exception) {
@@ -330,6 +479,9 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         super.onDestroy()
+
+        wifiActive = false
+        handler.removeCallbacks(wifiPoll)
 
         try {
             scanner?.stopScan(scanCallback)
