@@ -1,0 +1,38 @@
+name: Build Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "windows-app/**"
+      - ".github/workflows/windows-build.yml"
+
+jobs:
+  build:
+    name: Windows EXE erstellen
+    runs-on: windows-latest
+
+    steps:
+      - name: Repository herunterladen
+        uses: actions/checkout@v4
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Abhängigkeiten installieren
+        working-directory: windows-app
+        run: npm install
+
+      - name: Windows Installer bauen
+        working-directory: windows-app
+        run: npm run dist
+
+      - name: EXE bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Morse-Translator-Windows-Setup
+          path: windows-app/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
