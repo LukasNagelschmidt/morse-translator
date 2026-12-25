@@ -1,3 +1,4 @@
+
 const {
     app,
     BrowserWindow,
@@ -15,12 +16,23 @@ let bluetoothCallback = null;
 // APP-INFORMATIONEN
 // ------------------------------------
 
-ipcMain.handle("app:getInfo", () => {
-    return {
-        name: "Morse Translator",
-        version: app.getVersion()
-    };
-});
+ipcMain.handle("app:getInfo", () => ({
+    name: "Morse Translator",
+    version: app.getVersion()
+}));
+
+// ------------------------------------
+// UPDATE-STATUS AN DIE OBERFLÄCHE
+// ------------------------------------
+
+function sendUpdateStatus(status, details = {}) {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("update:status", {
+            status,
+            ...details
+        });
+    }
+}
 
 // ------------------------------------
 // FENSTER ERSTELLEN
@@ -130,6 +142,52 @@ ipcMain.handle("wifi:getStatus", async (event, ipAddress) => {
 });
 
 // ------------------------------------
+// MANUELLE UPDATE-SUCHE
+// ------------------------------------
+
+ipcMain.handle("update:check", async () => {
+    if (!app.isPackaged) {
+        return {
+            success: false,
+            message: "Updates sind nur in der installierten App verfügbar."
+        };
+    }
+
+    try {
+        sendUpdateStatus("checking");
+
+        const result = await autoUpdater.checkForUpdates();
+
+        return {
+            success: true,
+            version: result?.updateInfo?.version || null
+        };
+    } catch (error) {
+        sendUpdateStatus("error", {
+            message: error.message
+        });
+
+        return {
+            success: false,
+            message: error.message
+        };
+    }
+});
+
+// ------------------------------------
+// UPDATE INSTALLIEREN
+// ------------------------------------
+
+ipcMain.handle("update:install", () => {
+    if (!app.isPackaged) {
+        return false;
+    }
+
+    autoUpdater.quitAndInstall();
+    return true;
+});
+
+// ------------------------------------
 // AUTOMATISCHE UPDATES
 // ------------------------------------
 
@@ -144,23 +202,43 @@ function setupAutoUpdates() {
 
     autoUpdater.on("checking-for-update", () => {
         console.log("Suche nach Updates...");
+
+        sendUpdateStatus("checking");
     });
 
-    autoUpdater.on("update-available", () => {
+    autoUpdater.on("update-available", (info) => {
         console.log("Ein neues Update wurde gefunden.");
+
+        sendUpdateStatus("available", {
+            version: info.version
+        });
     });
 
-    autoUpdater.on("update-not-available", () => {
+    autoUpdater.on("update-not-available", (info) => {
         console.log("Die App ist auf dem neuesten Stand.");
+
+        sendUpdateStatus("not-available", {
+            version: info.version
+        });
     });
 
     autoUpdater.on("download-progress", (progress) => {
-        console.log(
-            `Update-Download: ${Math.round(progress.percent)} %`
-        );
+        const percent = Math.round(progress.percent);
+
+        console.log(`Update-Download: ${percent} %`);
+
+        sendUpdateStatus("downloading", {
+            percent
+        });
     });
 
-    autoUpdater.on("update-downloaded", async () => {
+    autoUpdater.on("update-downloaded", async (info) => {
+        console.log("Update vollständig heruntergeladen.");
+
+        sendUpdateStatus("downloaded", {
+            version: info.version
+        });
+
         const result = await dialog.showMessageBox(mainWindow, {
             type: "info",
             title: "Update bereit",
@@ -178,6 +256,10 @@ function setupAutoUpdates() {
 
     autoUpdater.on("error", (error) => {
         console.error("Update-Fehler:", error);
+
+        sendUpdateStatus("error", {
+            message: error.message
+        });
     });
 
     setTimeout(() => {
