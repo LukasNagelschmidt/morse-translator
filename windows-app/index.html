@@ -55,7 +55,9 @@
 
             <header class="topbar">
                 <div>
-                    <div class="breadcrumb">MORSE TRANSLATOR / <span id="breadcrumb">ÜBERSICHT</span></div>
+                    <div class="breadcrumb">
+                        MORSE TRANSLATOR / <span id="breadcrumb">ÜBERSICHT</span>
+                    </div>
                     <h1 id="pageTitle">Übersicht</h1>
                 </div>
 
@@ -64,6 +66,8 @@
                     <span id="topStatus">Offline</span>
                 </div>
             </header>
+
+            <!-- ÜBERSICHT -->
 
             <section class="page active" id="dashboard">
 
@@ -97,7 +101,9 @@
 
                 <div class="card sentence-card">
                     <div class="card-label">AKTUELLER SATZ</div>
-                    <div class="sentence-output" id="sentence">Noch kein Satz vorhanden</div>
+                    <div class="sentence-output" id="sentence">
+                        Noch kein Satz vorhanden
+                    </div>
                 </div>
 
                 <div class="section-heading">
@@ -105,7 +111,9 @@
                 </div>
 
                 <div class="card">
-                    <div class="last-output" id="last">Noch keine Übertragung</div>
+                    <div class="last-output" id="last">
+                        Noch keine Übertragung
+                    </div>
                 </div>
 
                 <div class="section-heading">
@@ -116,7 +124,9 @@
                     <div>
                         <div class="card-label">ESP32-VERBINDUNG</div>
                         <strong id="connectionText">Nicht verbunden</strong>
-                        <p id="connectionDescription">Verbinde dich über die Verbindungseinstellungen.</p>
+                        <p id="connectionDescription">
+                            Verbinde dich über die Verbindungseinstellungen.
+                        </p>
                     </div>
                     <button class="primary-button" onclick="showPage('connection')">
                         Verbindung einrichten →
@@ -124,6 +134,8 @@
                 </div>
 
             </section>
+
+            <!-- VERBINDUNG -->
 
             <section class="page" id="connection">
 
@@ -137,6 +149,8 @@
                 </div>
 
                 <div class="connection-grid">
+
+                    <!-- WLAN -->
 
                     <div class="card connection-card">
                         <div class="connection-icon">⌁</div>
@@ -161,33 +175,47 @@
                         </div>
                     </div>
 
-                    <div class="card connection-card disabled-card">
+                    <!-- BLUETOOTH -->
+
+                    <div class="card connection-card">
                         <div class="connection-icon">ᛒ</div>
                         <h2>Bluetooth-Verbindung</h2>
-                        <p>Eine direkte Bluetooth-Verbindung ohne WLAN.</p>
+                        <p>
+                            Verbinde deinen PC direkt und kabellos mit deinem
+                            Morse Translator ESP32.
+                        </p>
 
-                        <div class="coming-soon">
-                            <span class="status-dot offline"></span>
-                            Bluetooth-Unterstützung folgt
+                        <div class="coming-soon" id="bluetoothStatus">
+                            <span class="status-dot offline" id="bluetoothDot"></span>
+                            Bluetooth noch nicht verbunden
                         </div>
 
-                        <button class="secondary-button full-button" disabled>
-                            Bald verfügbar
+                        <button
+                            class="primary-button full-button"
+                            id="bluetoothButton"
+                        >
+                            Mit Bluetooth verbinden
                         </button>
+
+                        <div class="connection-message" id="bluetoothMessage">
+                            Bereit zur Verbindung
+                        </div>
                     </div>
 
                 </div>
 
                 <div class="card info-card">
-                    <h3>Hinweis zur WLAN-Verbindung</h3>
+                    <h3>Hinweis zur Verbindung</h3>
                     <p>
-                        Dein PC und dein ESP32 müssen mit demselben WLAN verbunden sein.
-                        Die aktuelle ESP32-IP-Adresse findest du im seriellen Monitor
-                        der Arduino IDE.
+                        Bei WLAN müssen dein PC und dein ESP32 mit demselben
+                        Netzwerk verbunden sein. Die Bluetooth-Verbindung
+                        funktioniert direkt und benötigt kein WLAN.
                     </p>
                 </div>
 
             </section>
+
+            <!-- VERLAUF -->
 
             <section class="page" id="history">
 
@@ -208,6 +236,8 @@
                 </div>
 
             </section>
+
+            <!-- EINSTELLUNGEN -->
 
             <section class="page" id="settings">
 
@@ -232,7 +262,7 @@
                     <div class="setting-row">
                         <div>
                             <strong>Verbindung</strong>
-                            <p>Lokales WLAN</p>
+                            <p>WLAN und Bluetooth</p>
                         </div>
                         <span>ESP32</span>
                     </div>
