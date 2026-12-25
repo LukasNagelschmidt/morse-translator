@@ -386,4 +386,25 @@ bluetoothButton.addEventListener(
 updateConnectionStatus(false);
 updateBluetoothStatus(false);
 
+// ==========================================
+// APP-VERSION ANZEIGEN
+// ==========================================
+
+async function updateAppVersion() {
+    try {
+        const info = await window.morseAPI.getAppInfo();
+
+        document.getElementById("sidebarVersion").textContent =
+            "VERSION " + info.version;
+
+        document.getElementById("settingsVersion").textContent =
+            "Version " + info.version;
+
+    } catch (error) {
+        console.error("Versionsnummer konnte nicht geladen werden:", error);
+    }
+}
+
+updateAppVersion();
+
 showPage("dashboard");
