@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f9fc">
+<title>Morse Translator</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#172033;background:#f5f7fb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% -10%,#e8efff 0,transparent 42%),#f7f9fc}
+.wrap{max-width:920px;margin:auto;padding:28px 18px 56px}
+header{text-align:center;padding:30px 0 24px}
+.logo{width:58px;height:58px;margin:0 auto 16px;border-radius:18px;background:#1f5eff;color:white;display:grid;place-items:center;font-size:27px;font-weight:800;box-shadow:0 12px 30px #1f5eff30}
+h1{font-size:clamp(28px,5vw,40px);margin:0;letter-spacing:-1.3px}header p{color:#718096;margin:10px 0 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0 22px}
+.card{background:#fff;border:1px solid #e8edf5;border-radius:22px;padding:24px;box-shadow:0 12px 35px #20345a0b}
+.choice{cursor:pointer;transition:.18s;min-height:190px;text-align:left;color:inherit;width:100%}.choice:hover{transform:translateY(-3px);border-color:#b9caff;box-shadow:0 16px 38px #20345a12}
+.icon{width:48px;height:48px;border-radius:15px;background:#edf3ff;color:#2459df;display:grid;place-items:center;font-size:24px;margin-bottom:18px}
+.choice h2{margin:0 0 7px;font-size:20px}.choice p{margin:0;color:#778398;line-height:1.5;font-size:14px}
+.panel{display:none}.panel.active{display:block}
+.back{border:0;background:transparent;color:#4167c9;font-weight:700;padding:8px 0 18px;cursor:pointer;font-size:14px}
+h2{margin:0 0 8px}.muted{color:#7b8799;font-size:14px;line-height:1.5;margin:0 0 18px}
+label{display:block;font-size:13px;font-weight:700;color:#566176;margin:0 0 8px}
+input{width:100%;border:1px solid #dce3ee;border-radius:12px;padding:14px 15px;font-size:16px;outline:none}
+input:focus{border-color:#5680ff;box-shadow:0 0 0 3px #5680ff1a}
+.btn{border:0;border-radius:12px;background:#245bfa;color:white;font-weight:700;padding:13px 18px;font-size:14px;cursor:pointer;margin-top:12px}
+.btn:disabled{opacity:.55;cursor:wait}.btn.secondary{background:#edf2ff;color:#245bfa}
+.status{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f3f5f9;color:#657187;font-size:13px}
+.status.ok{background:#eaf8ef;color:#188447}.status.err{background:#fff0ef;color:#bd3b32}
+.dashhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.pill{font-size:12px;font-weight:700;padding:7px 10px;border-radius:99px;background:#f0f3f8;color:#68758a}
+.data{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.datacard{background:#fff;border:1px solid #e8edf5;border-radius:16px;padding:18px;min-height:110px}
+.datacard.wide{grid-column:1/-1}.label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#8a95a7;font-weight:800;margin-bottom:12px}
+.value{font-size:22px;font-weight:700;overflow-wrap:anywhere;white-space:pre-wrap;min-height:28px}.morse{font-size:30px;letter-spacing:5px;color:#245bfa}
+.history{font-size:15px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;color:#435067}
+footer{text-align:center;color:#9aa4b4;font-size:12px;padding-top:26px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.choice{min-height:150px}.data{grid-template-columns:1fr}.datacard.wide{grid-column:auto}.card{padding:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="logo">·−</div><h1>Morse Translator</h1><p>Deine Eingaben live und übersichtlich anzeigen.</p></header>
+
+<section id="home">
+<div class="grid">
+<button class="card choice" onclick="showPanel('wifi')"><div class="icon">⌁</div><h2>WLAN-Verbindung</h2><p>Verbinde dich über dein Heimnetz direkt mit deinem ESP32.</p></button>
+<button class="card choice" onclick="showPanel('bluetooth')"><div class="icon">ᛒ</div><h2>Bluetooth-Verbindung</h2><p>Verbinde dein Android-Handy direkt per Bluetooth LE.</p></button>
+</div>
+</section>
+
+<section id="wifi" class="panel card">
+<button class="back" onclick="goHome()">← Zurück</button>
+<h2>Mit WLAN verbinden</h2><p class="muted">Handy und ESP32 müssen im selben 2,4-GHz-Heimnetz sein. Die IP-Adresse findest du im Seriellen Monitor.</p>
+<label for="ip">ESP32-IP-Adresse</label><input id="ip" inputmode="decimal" value="192.168.178.55" placeholder="z. B. 192.168.178.55">
+<button class="btn" id="wifiBtn" onclick="connectWifi()">Verbinden</button>
+<div id="wifiStatus" class="status">Noch nicht verbunden.</div>
+</section>
+
+<section id="bluetooth" class="panel card">
+<button class="back" onclick="goHome()">← Zurück</button>
+<h2>Mit Bluetooth verbinden</h2><p class="muted">Aktiviere Bluetooth auf deinem Android-Handy und erlaube Chrome den Zugriff auf Geräte in der Nähe.</p>
+<button class="btn" id="bleBtn" onclick="connectBle()">Bluetooth-Gerät suchen</button>
+<div id="bleStatus" class="status">Noch nicht verbunden.</div>
+</section>
+
+<section id="dashboard" class="panel">
+<div class="dashhead"><div><h2>Live-Anzeige</h2><p class="muted" style="margin:5px 0 0">Die Eingabe erfolgt weiterhin über die Tasten am ESP32.</p></div><span class="pill" id="connectionPill">Nicht verbunden</span></div>
+<div class="data">
+<div class="datacard"><div class="label">Aktuelle Morsezeichen</div><div class="value morse" id="morse">—</div></div>
+<div class="datacard"><div class="label">Aktuelles Wort</div><div class="value" id="word">—</div></div>
+<div class="datacard wide"><div class="label">Aktueller Satz</div><div class="value" id="sentence">—</div></div>
+<div class="datacard wide"><div class="label">Zuletzt abgeschlossener Satz</div><div class="value" id="last">—</div></div>
+<div class="datacard wide"><div class="label">Satzverlauf</div><div class="history" id="history">Noch keine Sätze vorhanden.</div></div>
+</div>
+<div class="status ok" id="liveStatus">Live verbunden.</div>
+<button class="btn secondary" onclick="goHome()">Verbindung wechseln</button>
+</section>
+<footer>Morse Translator · Lokale Verbindung zum ESP32</footer>
+</div>
+<script>
+const SERVICE_UUID='7c2e0001-7d7a-4b2a-9c2a-6b6f4a1a0001';
+const CHARACTERISTIC_UUID='7c2e0002-7d7a-4b2a-9c2a-6b6f4a1a0001';
+let pollTimer=null, bleDevice=null, bleCharacteristic=null;
+function showPanel(id){document.getElementById('home').style.display='none';document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function goHome(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));document.getElementById('home').style.display='block'}
+function setStatus(id,msg,type=''){const e=document.getElementById(id);e.textContent=msg;e.className='status '+type}
+function render(d){for(const k of ['morse','word','sentence','last','history']){const el=document.getElementById(k);if(el)el.textContent=d[k]|| (k==='history'?'Noch keine Sätze vorhanden.':'—')}}
+function openDashboard(label){showPanel('dashboard');document.getElementById('connectionPill').textContent=label}
+async function connectWifi(){
+ const ip=document.getElementById('ip').value.trim();if(!ip){setStatus('wifiStatus','Bitte gib die IP-Adresse ein.','err');return}
+ const btn=document.getElementById('wifiBtn');btn.disabled=true;setStatus('wifiStatus','Verbindung wird geprüft …');
+ try{
+  const url='http://'+ip+'/status';
+  const response=await fetch(url,{cache:'no-store',targetAddressSpace:'local'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();render(data);setStatus('wifiStatus','ESP32 erfolgreich erreicht.','ok');openDashboard('WLAN verbunden');
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(async()=>{try{const r=await fetch(url+'?t='+Date.now(),{cache:'no-store',targetAddressSpace:'local'});if(!r.ok)throw new Error();render(await r.json());document.getElementById('liveStatus').textContent='● Live verbunden';}catch(e){document.getElementById('liveStatus').textContent='Verbindung unterbrochen – WLAN und IP prüfen.';}},300);
+ }catch(e){setStatus('wifiStatus','Verbindung fehlgeschlagen. Prüfe, ob Handy und ESP32 im selben WLAN sind. Falls Chrome nach Zugriff auf lokale Geräte fragt, bitte erlauben. ('+e.message+')','err')}
+ finally{btn.disabled=false}
+}
+function decodeCharacteristic(value){return new TextDecoder().decode(value)}
+async function connectBle(){
+ if(!navigator.bluetooth){setStatus('bleStatus','Web Bluetooth ist hier nicht verfügbar. Bitte Chrome auf Android und eine HTTPS-Website verwenden.','err');return}
+ const btn=document.getElementById('bleBtn');btn.disabled=true;setStatus('bleStatus','Suche nach „Morse Translator“ …');
+ try{
+  bleDevice=await navigator.bluetooth.requestDevice({filters:[{services:[SERVICE_UUID]}],optionalServices:[SERVICE_UUID]});
+  bleDevice.addEventListener('gattserverdisconnected',()=>setStatus('bleStatus','Bluetooth-Verbindung getrennt.','err'));
+  const server=await bleDevice.gatt.connect();
+  const service=await server.getPrimaryService(SERVICE_UUID);
+  bleCharacteristic=await service.getCharacteristic(CHARACTERISTIC_UUID);
+  await bleCharacteristic.startNotifications();
+  bleCharacteristic.addEventListener('characteristicvaluechanged',e=>{try{render(JSON.parse(decodeCharacteristic(e.target.value)));}catch(_){}});
+  try{const v=await bleCharacteristic.readValue();render(JSON.parse(decodeCharacteristic(v)))}catch(_){}
+  setStatus('bleStatus','Bluetooth erfolgreich verbunden.','ok');openDashboard('Bluetooth verbunden');
+ }catch(e){setStatus('bleStatus',e.name==='NotFoundError'?'Kein passendes Gerät ausgewählt.':'Verbindung fehlgeschlagen: '+e.message,'err')}
+ finally{btn.disabled=false}
+}
+</script>
+</body></html>
