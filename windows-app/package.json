@@ -1,6 +1,6 @@
 {
   "name": "morse-translator-windows",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Morse Translator - Windows Desktop App",
   "main": "main.js",
   "author": "Lukas Nagelschmidt",
@@ -32,7 +32,8 @@
     "publish": {
       "provider": "github",
       "owner": "LukasNagelschmidt",
-      "repo": "morse-translator"
+      "repo": "morse-translator",
+      "releaseType": "release"
     },
     "win": {
       "target": "nsis",
