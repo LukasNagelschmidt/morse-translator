@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Morse Translator</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="app">
+
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">M</div>
+                <div>
+                    <h2>Morse Translator</h2>
+                    <span>DESKTOP EDITION</span>
+                </div>
+            </div>
+
+            <div class="nav-label">MENÜ</div>
+
+            <nav>
+                <button class="nav-item active" data-page="dashboard">
+                    <span>▦</span> Übersicht
+                </button>
+
+                <button class="nav-item" data-page="connection">
+                    <span>⌁</span> Verbindung
+                </button>
+
+                <button class="nav-item" data-page="history">
+                    <span>◷</span> Verlauf
+                </button>
+
+                <button class="nav-item" data-page="settings">
+                    <span>⚙</span> Einstellungen
+                </button>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="device-indicator">
+                    <span class="status-dot offline" id="sidebarDot"></span>
+                    <div>
+                        <strong id="sidebarStatus">Nicht verbunden</strong>
+                        <small>ESP32-Gerät</small>
+                    </div>
+                </div>
+                <small class="version">VERSION 1.0.0</small>
+            </div>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <div class="breadcrumb">MORSE TRANSLATOR / <span id="breadcrumb">ÜBERSICHT</span></div>
+                    <h1 id="pageTitle">Übersicht</h1>
+                </div>
+
+                <div class="topbar-right">
+                    <span class="status-dot offline" id="topDot"></span>
+                    <span id="topStatus">Offline</span>
+                </div>
+            </header>
+
+            <section class="page active" id="dashboard">
+
+                <div class="welcome-card">
+                    <div>
+                        <span class="eyebrow">LIVE SYSTEM</span>
+                        <h2>Dein Morse Translator</h2>
+                        <p>Behalte deine Morse-Eingaben und Übersetzungen live im Blick.</p>
+                    </div>
+                    <div class="welcome-symbol">⌁</div>
+                </div>
+
+                <div class="section-heading">
+                    <h2>Live-Übersetzung</h2>
+                    <span class="live-badge"><span></span> LIVE</span>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="card">
+                        <div class="card-label">AKTUELLER MORSECODE</div>
+                        <div class="morse-output" id="morse">—</div>
+                        <div class="card-hint">Aktuelle Eingabe</div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-label">AKTUELLES WORT</div>
+                        <div class="large-output" id="word">—</div>
+                        <div class="card-hint">Bisher übersetzt</div>
+                    </div>
+                </div>
+
+                <div class="card sentence-card">
+                    <div class="card-label">AKTUELLER SATZ</div>
+                    <div class="sentence-output" id="sentence">Noch kein Satz vorhanden</div>
+                </div>
+
+                <div class="section-heading">
+                    <h2>Letzte Übertragung</h2>
+                </div>
+
+                <div class="card">
+                    <div class="last-output" id="last">Noch keine Übertragung</div>
+                </div>
+
+                <div class="section-heading">
+                    <h2>Verbindungsstatus</h2>
+                </div>
+
+                <div class="card connection-summary">
+                    <div>
+                        <div class="card-label">ESP32-VERBINDUNG</div>
+                        <strong id="connectionText">Nicht verbunden</strong>
+                        <p id="connectionDescription">Verbinde dich über die Verbindungseinstellungen.</p>
+                    </div>
+                    <button class="primary-button" onclick="showPage('connection')">
+                        Verbindung einrichten →
+                    </button>
+                </div>
+
+            </section>
+
+            <section class="page" id="connection">
+
+                <div class="welcome-card">
+                    <div>
+                        <span class="eyebrow">DEVICE MANAGEMENT</span>
+                        <h2>Verbindung einrichten</h2>
+                        <p>Verbinde deinen Windows-PC mit deinem ESP32.</p>
+                    </div>
+                    <div class="welcome-symbol">⌁</div>
+                </div>
+
+                <div class="connection-grid">
+
+                    <div class="card connection-card">
+                        <div class="connection-icon">⌁</div>
+                        <h2>WLAN-Verbindung</h2>
+                        <p>Verbinde dich über dein lokales WLAN mit dem ESP32.</p>
+
+                        <label for="ipAddress">ESP32 IP-Adresse</label>
+
+                        <input
+                            type="text"
+                            id="ipAddress"
+                            value="192.168.178.55"
+                            placeholder="192.168.178.55"
+                        >
+
+                        <button class="primary-button full-button" id="wifiButton">
+                            Mit WLAN verbinden
+                        </button>
+
+                        <div class="connection-message" id="wifiMessage">
+                            Noch nicht verbunden
+                        </div>
+                    </div>
+
+                    <div class="card connection-card disabled-card">
+                        <div class="connection-icon">ᛒ</div>
+                        <h2>Bluetooth-Verbindung</h2>
+                        <p>Eine direkte Bluetooth-Verbindung ohne WLAN.</p>
+
+                        <div class="coming-soon">
+                            <span class="status-dot offline"></span>
+                            Bluetooth-Unterstützung folgt
+                        </div>
+
+                        <button class="secondary-button full-button" disabled>
+                            Bald verfügbar
+                        </button>
+                    </div>
+
+                </div>
+
+                <div class="card info-card">
+                    <h3>Hinweis zur WLAN-Verbindung</h3>
+                    <p>
+                        Dein PC und dein ESP32 müssen mit demselben WLAN verbunden sein.
+                        Die aktuelle ESP32-IP-Adresse findest du im seriellen Monitor
+                        der Arduino IDE.
+                    </p>
+                </div>
+
+            </section>
+
+            <section class="page" id="history">
+
+                <div class="welcome-card">
+                    <div>
+                        <span class="eyebrow">ARCHIVE</span>
+                        <h2>Verlauf</h2>
+                        <p>Hier findest du deine bisherigen Satzübertragungen.</p>
+                    </div>
+                    <div class="welcome-symbol">◷</div>
+                </div>
+
+                <div class="card">
+                    <div class="card-label">GESPEICHERTE ÜBERTRAGUNGEN</div>
+                    <div id="historyList" class="history-list">
+                        Noch keine Einträge vorhanden.
+                    </div>
+                </div>
+
+            </section>
+
+            <section class="page" id="settings">
+
+                <div class="welcome-card">
+                    <div>
+                        <span class="eyebrow">CONFIGURATION</span>
+                        <h2>Einstellungen</h2>
+                        <p>Informationen über deine Anwendung.</p>
+                    </div>
+                    <div class="welcome-symbol">⚙</div>
+                </div>
+
+                <div class="card settings-card">
+                    <div class="setting-row">
+                        <div>
+                            <strong>Anwendung</strong>
+                            <p>Morse Translator für Windows</p>
+                        </div>
+                        <span>Version 1.0.0</span>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <strong>Verbindung</strong>
+                            <p>Lokales WLAN</p>
+                        </div>
+                        <span>ESP32</span>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <strong>Design</strong>
+                            <p>Dunkles Desktop-Design</p>
+                        </div>
+                        <span>Dark</span>
+                    </div>
+                </div>
+
+            </section>
+
+            <footer>
+                MORSE TRANSLATOR <span>•</span> WINDOWS DESKTOP
+            </footer>
+
+        </main>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+</html>
