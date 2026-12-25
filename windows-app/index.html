@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -34,6 +35,10 @@
                     <span>◷</span> Verlauf
                 </button>
 
+                <button class="nav-item" data-page="updates">
+                    <span>↻</span> Updates
+                </button>
+
                 <button class="nav-item" data-page="settings">
                     <span>⚙</span> Einstellungen
                 </button>
@@ -66,6 +71,8 @@
                     <span id="topStatus">Offline</span>
                 </div>
             </header>
+
+            <!-- ÜBERSICHT -->
 
             <section class="page active" id="dashboard">
 
@@ -132,6 +139,8 @@
                 </div>
 
             </section>
+
+            <!-- VERBINDUNG -->
 
             <section class="page" id="connection">
 
@@ -207,6 +216,8 @@
 
             </section>
 
+            <!-- VERLAUF -->
+
             <section class="page" id="history">
 
                 <div class="welcome-card">
@@ -226,6 +237,92 @@
                 </div>
 
             </section>
+
+            <!-- UPDATES -->
+
+            <section class="page" id="updates">
+
+                <div class="welcome-card">
+                    <div>
+                        <span class="eyebrow">UPDATE CENTER</span>
+                        <h2>Morse Translator aktuell halten</h2>
+                        <p>Hier kannst du nach neuen Versionen suchen und Updates verwalten.</p>
+                    </div>
+                    <div class="welcome-symbol">↻</div>
+                </div>
+
+                <div class="card settings-card">
+
+                    <div class="setting-row">
+                        <div>
+                            <strong>Installierte Version</strong>
+                            <p>Die aktuell auf deinem PC installierte Version.</p>
+                        </div>
+                        <span id="installedVersion">Wird geladen ...</span>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <strong>Verfügbare Version</strong>
+                            <p>Die neueste veröffentlichte Version.</p>
+                        </div>
+                        <span id="availableVersion">Noch nicht geprüft</span>
+                    </div>
+
+                    <div class="setting-row">
+                        <div>
+                            <strong>Update-Status</strong>
+                            <p id="updateDescription">Bereit zur Update-Prüfung.</p>
+                        </div>
+                        <span id="updateStatus">Bereit</span>
+                    </div>
+
+                </div>
+
+                <div class="card connection-card">
+                    <h2>Nach Updates suchen</h2>
+                    <p>
+                        Prüfe, ob eine neuere Version von Morse Translator
+                        verfügbar ist.
+                    </p>
+
+                    <button
+                        class="primary-button full-button"
+                        id="checkUpdatesButton"
+                    >
+                        Jetzt nach Updates suchen
+                    </button>
+
+                    <div class="connection-message" id="updateMessage">
+                        Noch keine Update-Prüfung durchgeführt.
+                    </div>
+
+                    <div id="updateProgressContainer" hidden>
+                        <p id="updateProgressText">Download: 0 %</p>
+                        <progress id="updateProgress" value="0" max="100"></progress>
+                    </div>
+
+                    <button
+                        class="primary-button full-button"
+                        id="installUpdateButton"
+                        hidden
+                    >
+                        Jetzt neu starten und aktualisieren
+                    </button>
+                </div>
+
+                <div class="card info-card">
+                    <h3>Automatische Updates</h3>
+                    <p>
+                        Morse Translator sucht beim Start automatisch nach
+                        neuen Versionen. Wenn ein Update bereitsteht, kannst
+                        du es herunterladen und nach einem Neustart installieren.
+                    </p>
+                </div>
+
+            </section>
+
+            <!-- EINSTELLUNGEN -->
 
             <section class="page" id="settings">
 
